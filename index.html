@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2a1a16">
+<meta name="description" content="沉浸式去黑头解压小游戏：热敷、粉刺针、镊子、吸黑头仪、鼻贴，把鼻子清干净。仅供娱乐。">
+<meta property="og:title" content="鼻头清洁 · 解压小游戏">
+<meta property="og:description" content="没有计时，不会输。把这颗鼻子清干净，试试你能清出多少颗。">
+<title>鼻头清洁 · 解压小游戏</title>
+<link rel="stylesheet" href="style.css">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+
+<!-- 顶部状态栏 -->
+<div id="top" class="hidden">
+  <div class="stats">
+    <div class="st"><b id="sLeft">0</b><span>剩余</span></div>
+    <div class="st"><b id="sOut">0</b><span>已清出</span></div>
+    <div class="st"><b id="sLong">0.0</b><span>最长 mm</span></div>
+    <div class="st" id="stTimeBox"><b id="sTime">60</b><span>秒</span></div>
+  </div>
+  <div class="acts">
+    <button id="bFind" class="ghost" title="找找看：定位还没清的角栓">找找看</button>
+    <button id="bSound" class="ghost" title="音效开关">音效</button>
+    <button id="bDone" class="solid">完成</button>
+  </div>
+</div>
+
+<div id="meter" class="hidden"><span>舒适度</span><i><em id="meterFill"></em></i></div>
+<div id="combo" class="hidden"></div>
+<div id="toast"></div>
+
+<!-- 工具栏 -->
+<div id="toolbar" class="hidden">
+  <button data-tool="extractor" class="on">
+    <svg viewBox="0 0 24 24"><circle cx="9" cy="9" r="5.5"/><path d="M13 13l8 8"/></svg><span>粉刺针</span>
+  </button>
+  <button data-tool="tweezers">
+    <svg viewBox="0 0 24 24"><path d="M7 3l5 15M17 3l-5 15M12 18v3"/></svg><span>镊子</span>
+  </button>
+  <button data-tool="suction">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M8 12v6a2 2 0 002 2h4a2 2 0 002-2v-6M12 3v2"/></svg><span>吸黑头仪</span>
+  </button>
+  <button data-tool="strip">
+    <svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M7 12h2M11 12h2M15 12h2"/></svg><span>鼻贴</span>
+  </button>
+  <button data-tool="tissue">
+    <svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M5 10h14M10 5v14"/></svg><span>纸巾</span>
+  </button>
+  <button data-tool="hand">
+    <svg viewBox="0 0 24 24"><path d="M12 3v10M8 7v8M16 7v8M5 11v4a7 7 0 0014 0v-4"/></svg><span>移动</span>
+  </button>
+</div>
+
+<!-- 主菜单 -->
+<div id="menu" class="overlay">
+  <div class="card sheet">
+    <div id="banner" class="banner hidden"></div>
+    <h1>鼻头清洁</h1>
+    <p class="sub">沉浸式解压 · 没有计时，不会输</p>
+
+    <h3>客户</h3>
+    <div id="clients" class="chips"></div>
+
+    <h3>手感参数</h3>
+    <div class="sliders">
+      <label><span>数量</span><input type="range" data-k="count" min="100" max="1200" step="20"><em></em></label>
+      <label><span>大小</span><input type="range" data-k="size" min="0.6" max="1.6" step="0.05"><em></em></label>
+      <label><span>长度</span><input type="range" data-k="len" min="0.5" max="2.5" step="0.05"><em></em></label>
+      <label><span>硬度</span><input type="range" data-k="hard" min="0" max="1" step="0.05"><em></em></label>
+      <label><span>深度</span><input type="range" data-k="depth" min="0" max="1" step="0.05"><em></em></label>
+    </div>
+
+    <h3>加料</h3>
+    <div class="sliders">
+      <label><span>白头</span><input type="range" data-k="white" min="0" max="100" step="5"><em></em></label>
+      <label><span>鼻毛</span><input type="range" data-k="hair" min="0" max="30" step="1"><em></em></label>
+    </div>
+    <div class="chips">
+      <button class="tog" data-tog="bleed">出血</button>
+      <button class="tog" data-tog="vibe">震动</button>
+      <button class="tog" data-mode="relax">解压模式</button>
+      <button class="tog" data-mode="rush">60 秒挑战</button>
+    </div>
+
+    <div class="row">
+      <button id="bMax" class="ghost">爽感拉满</button>
+      <button id="bStart" class="solid big">开始清理</button>
+    </div>
+    <p class="fine">画面为程序生成，仅供娱乐，请勿模仿。密集恐惧者慎入。</p>
+  </div>
+</div>
+
+<!-- 热敷 -->
+<div id="towelUI" class="hidden">
+  <div class="pill">
+    <span id="towelTxt">热毛巾敷鼻中…</span>
+    <i class="bar"><em id="towelBar"></em></i>
+    <button id="bTowel" class="solid" disabled>取下毛巾</button>
+    <button id="bSkip" class="link">跳过热敷</button>
+  </div>
+</div>
+
+<!-- 护理 -->
+<div id="careUI" class="hidden">
+  <div class="pill">
+    <span id="careTxt">用化妆棉擦掉红肿</span>
+    <i class="bar"><em id="careBar"></em></i>
+    <button id="bCareSkip" class="link">直接收工</button>
+  </div>
+</div>
+
+<!-- 鼻贴背面 -->
+<div id="stripView" class="hidden">
+  <div class="card">
+    <p id="stripTxt">鼻贴背面</p>
+    <canvas id="cStrip" width="640" height="220"></canvas>
+    <p class="fine">点击任意处继续</p>
+  </div>
+</div>
+
+<!-- 结算 -->
+<div id="result" class="overlay hidden">
+  <div class="card sheet">
+    <h2 id="rTitle"></h2>
+    <p class="sub" id="rSub"></p>
+    <div class="ba">
+      <figure><canvas id="cBefore" width="360" height="360"></canvas><figcaption>清理前</figcaption></figure>
+      <figure><canvas id="cAfter" width="360" height="360"></canvas><figcaption>清理后</figcaption></figure>
+    </div>
+    <div class="grid4">
+      <div><b id="rOut">0</b><span>清出</span></div>
+      <div><b id="rLong">0.0</b><span>最长 mm</span></div>
+      <div><b id="rCombo">0</b><span>最高连击</span></div>
+      <div><b id="rTime">0</b><span>用时</span></div>
+    </div>
+    <p class="cap">纸巾检阅</p>
+    <canvas id="cTissue" width="720" height="300"></canvas>
+    <div class="row wrap">
+      <button id="bSave" class="ghost">保存成绩图</button>
+      <button id="bLink" class="ghost">复制挑战链接</button>
+      <button id="bMore" class="ghost">继续清理</button>
+      <button id="bAgain" class="solid">再来一局</button>
+    </div>
+    <p class="fine" id="rSeed"></p>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
